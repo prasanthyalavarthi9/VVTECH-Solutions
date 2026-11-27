@@ -1,0 +1,10 @@
+{
+  "name": "vvtech-contact-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vercel serverless SMTP endpoint for VVTech project enquiries",
+  "dependencies": {
+    "nodemailer": "^6.10.1"
+  }
+}
