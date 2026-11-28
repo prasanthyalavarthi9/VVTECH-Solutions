@@ -295,7 +295,7 @@
 
 /* Cursor-driven ripple overlay, shared by the home hero and selected page heroes. */
 (() => {
-  if(!matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)").matches)return;
+  if(!matchMedia("(prefers-reduced-motion:no-preference)").matches)return;
   document.querySelectorAll(".hero-cinematic, .water-hover-hero").forEach(hero=>{
     const canvas=hero.querySelector(".hero-water-rings");
     if(!canvas)return;
@@ -303,9 +303,9 @@
     if(!ctx)return;
     const ripples=[];
     let raf=0,lastPoint=null,lastStamp=0;
-    const size=()=>{const rect=hero.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.25);canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);};
+    const size=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.25);canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);};
     const draw=now=>{
-      raf=0;const rect=hero.getBoundingClientRect();ctx.clearRect(0,0,rect.width,rect.height);
+      raf=0;const rect=canvas.getBoundingClientRect();ctx.clearRect(0,0,rect.width,rect.height);
       for(let i=ripples.length-1;i>=0;i--){const ripple=ripples[i],age=(now-ripple.time)/1900;if(age>=1){ripples.splice(i,1);continue;}
         const x=ripple.x*rect.width,y=ripple.y*rect.height,fade=Math.pow(1-age,1.35);
         for(let band=0;band<3;band++){
@@ -318,16 +318,19 @@
       }
       if(ripples.length)raf=requestAnimationFrame(draw);
     };
-    const move=event=>{
-      if(event.pointerType!=="mouse"&&event.pointerType!=="pen")return;
-      const rect=hero.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height,now=performance.now();
+    const move=(event,force=false)=>{
+      const rect=canvas.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+      const x=(event.clientX-rect.left)/rect.width,y=(event.clientY-rect.top)/rect.height,now=performance.now();
       hero.style.setProperty("--pointer-x",`${Math.max(0,Math.min(100,x*100))}%`);hero.style.setProperty("--pointer-y",`${Math.max(0,Math.min(100,y*100))}%`);
-      if(!lastPoint||Math.hypot(x-lastPoint.x,y-lastPoint.y)>.012||now-lastStamp>110){ripples.unshift({x,y,time:now});if(ripples.length>7)ripples.length=7;lastPoint={x,y};lastStamp=now;if(!raf)raf=requestAnimationFrame(draw);}
+      if(force||!lastPoint||Math.hypot(x-lastPoint.x,y-lastPoint.y)>.012||now-lastStamp>110){ripples.unshift({x,y,time:now});if(ripples.length>7)ripples.length=7;lastPoint={x,y};lastStamp=now;if(!raf)raf=requestAnimationFrame(draw);}
     };
-    hero.addEventListener("pointermove",move,{passive:true});
+    hero.addEventListener("pointerdown",event=>move(event,true),{passive:true});
+    hero.addEventListener("pointermove",event=>move(event),{passive:true});
     hero.addEventListener("pointerleave",()=>{lastPoint=null;hero.style.setProperty("--pointer-x","72%");hero.style.setProperty("--pointer-y","48%");},{passive:true});
     window.addEventListener("resize",size,{passive:true});size();
   });
 })();
+
+
 
 
